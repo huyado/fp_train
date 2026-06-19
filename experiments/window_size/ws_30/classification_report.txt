@@ -1,0 +1,13 @@
+              precision    recall  f1-score   support
+
+     walking       0.78      0.82      0.80      1914
+    standing       0.72      0.71      0.72      1111
+ standing up       0.54      0.64      0.59       216
+     sitting       0.93      0.89      0.91      1345
+sitting down       0.47      0.56      0.51        55
+       lying       0.95      0.88      0.91       937
+     falling       0.82      0.78      0.80       209
+
+    accuracy                           0.82      5787
+   macro avg       0.74      0.75      0.75      5787
+weighted avg       0.82      0.82      0.82      5787

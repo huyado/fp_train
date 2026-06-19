@@ -1,0 +1,19 @@
+# configs/exp_pose_only.py
+
+from configs.base_config import BASE_CONFIG
+
+CONFIG = BASE_CONFIG.copy()
+
+CONFIG.update({
+    "experiment_name": "exp_ws30_pose_only_norm",
+
+    "window_size": 30,
+    "stride": 5,
+
+    "use_normalization": True,
+    "feature_type": "pose_only",
+    "input_dim": 99,
+
+    "output_dir": r"D:/University/10 semester/Final project/Code/train/experiments/feature_combination/pose_only",
+    "model_name": "model.keras"
+})
