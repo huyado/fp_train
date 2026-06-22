@@ -7,27 +7,12 @@ import importlib
 import pandas as pd
 import numpy as np
 
-
-# =====================================
-# LOAD CONFIG
-# =====================================
-
 def load_config(config_path):
     config_module = importlib.import_module(config_path)
     return config_module.CONFIG
 
 
-# =====================================
-# OVERLAP SCORE
-# =====================================
-
 def overlap_score(gs, ge, ps, pe, inclusive_frame=True):
-    """
-    Tính overlap score giữa ground truth segment và prediction segment.
-
-    gs, ge: start/end của ground truth
-    ps, pe: start/end của prediction
-    """
 
     if inclusive_frame:
         intersection = max(
@@ -56,11 +41,6 @@ def overlap_score(gs, ge, ps, pe, inclusive_frame=True):
         return 0.0
 
     return intersection / union
-
-
-# =====================================
-# EVALUATE OVERLAP
-# =====================================
 
 def evaluate_overlap(gt_df, pred_df, config):
     fps = config["fps"]
@@ -107,12 +87,6 @@ def evaluate_overlap(gt_df, pred_df, config):
 
             ps = int(pred_row["start"])
             pe = int(pred_row["stop"])
-
-            # =====================================
-            # THETA CONDITION
-            # Segment dự đoán được chấp nhận nếu
-            # start và stop lệch không quá theta frame
-            # =====================================
 
             start_ok = gs - theta <= ps <= gs + theta
             end_ok = ge - theta <= pe <= ge + theta
@@ -237,11 +211,6 @@ def evaluate_overlap(gt_df, pred_df, config):
 
     return result, matched_details_df
 
-
-# =====================================
-# MAIN
-# =====================================
-
 def main():
     parser = argparse.ArgumentParser()
 
@@ -262,17 +231,13 @@ def main():
 
     os.makedirs(output_dir, exist_ok=True)
 
-    print("\n===== OVERLAP EVALUATION CONFIG =====")
+    print("\nOVERLAP EVALUATION CONFIG")
     print("GT file      :", gt_file)
     print("Pred file    :", pred_file)
     print("Output dir   :", output_dir)
     print("FPS          :", config["fps"])
     print("Theta sec    :", config["theta_sec"])
     print("Inclusive    :", config.get("inclusive_frame", True))
-
-    # =====================================
-    # LOAD
-    # =====================================
 
     gt_df = pd.read_csv(gt_file)
     pred_df = pd.read_csv(pred_file)
@@ -286,13 +251,9 @@ def main():
         if col not in pred_df.columns:
             raise ValueError(f"Prediction file thiếu cột: {col}")
 
-    print("\n===== SEGMENT DATA =====")
+    print("\nSEGMENT DATA")
     print("GT segments shape  :", gt_df.shape)
     print("Pred segments shape:", pred_df.shape)
-
-    # =====================================
-    # EVALUATE
-    # =====================================
 
     result, matched_details_df = evaluate_overlap(
         gt_df=gt_df,
@@ -300,11 +261,7 @@ def main():
         config=config
     )
 
-    # =====================================
-    # PRINT RESULT
-    # =====================================
-
-    print("\n===== OVERLAP SCORE RESULT =====")
+    print("\nOVERLAP SCORE RESULT")
 
     print("Theta frame:", result["theta_frame"])
     print("Theta sec  :", result["theta_sec"])
@@ -324,10 +281,6 @@ def main():
     print("\nMean Overlap Score:", round(result["mean_overlap_score"], 4))
     print("Min OS            :", round(result["min_overlap_score"], 4))
     print("Max OS            :", round(result["max_overlap_score"], 4))
-
-    # =====================================
-    # SAVE RESULT
-    # =====================================
 
     result_df = pd.DataFrame([result])
 

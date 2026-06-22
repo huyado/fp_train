@@ -127,6 +127,10 @@ CONFIG = {
     "lying_alert_seconds": 2,
     "recovery_labels": [0, 1, 2, 3, 4],
 
+    "display_width": 1280,
+    "display_height": 720,
+    "resize_display": True,
+
     # =====================================
     # SOUND ALERT
     # =====================================
@@ -137,4 +141,6 @@ CONFIG = {
     "beep_duration_ms": 300,
 
     "alert_sound_path": r"D:/University/10th semester/Final project/Code/train/tools/canh_bao_te_nga.wav"
+
+
 }

@@ -5,9 +5,9 @@ CONFIG = {
     # INPUT FILES
     # =====================================
 
-    "gt_file": r"D:/University/10 semester/Final project/Code/train/results/outputs/model_22_8/segments/continuous_groundtruth_segments.csv",
+    "gt_file": r"D:/University/10th semester/Final project/Code/train/results/outputs/model_22_8/segments/continuous_groundtruth_segments.csv",
     #REPLACE IN model_22_8_og
-    "pred_file": r"D:/University/10 semester/Final project/Code/train/results/outputs/model_22_8/segments/continuous_prediction_segments.csv",
+    "pred_file": r"D:/University/10th semester/Final project/Code/train/results/outputs/model_22_8/segments/continuous_prediction_segments.csv",
     #REPLACE IN model_22_8_og
 
     # =====================================

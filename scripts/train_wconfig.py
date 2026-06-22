@@ -1,4 +1,4 @@
-# scripts/train.py
+
 import os
 import argparse
 import importlib
@@ -14,38 +14,27 @@ from sklearn.metrics import classification_report
 from sklearn.utils.class_weight import compute_class_weight
 from sklearn.model_selection import train_test_split
 
-# LOAD CONFIG
 def load_config(config_path):
     config_module = importlib.import_module(config_path)
     return config_module.CONFIG
 
-# FEATURE DIM
 def get_expected_input_dim(feature_type):
     if feature_type == "pose_only":
         return 99
-
     if feature_type == "pose_velocity":
         return 198
-
     if feature_type == "pose_acceleration":
         return 198
-
     if feature_type == "pose_velocity_acceleration":
         return 297
-
     raise ValueError(f"Feature type không hợp lệ: {feature_type}")
 
-
-# NORMALIZE POSE
 def normalize_pose(pose_xyz, scale_type="shoulder"):
-    # 1. Center pose theo trung điểm hai hông
     left_hip = pose_xyz[23]
     right_hip = pose_xyz[24]
     hip_center = (left_hip + right_hip) / 2
-
     pose_xyz = pose_xyz - hip_center
 
-    # 2. Scale
     if scale_type == "shoulder":
         left_point = pose_xyz[11]
         right_point = pose_xyz[12]
@@ -58,13 +47,11 @@ def normalize_pose(pose_xyz, scale_type="shoulder"):
         raise ValueError(f"scale_type không hợp lệ: {scale_type}")
 
     scale_dist = np.linalg.norm(left_point - right_point)
-
     if scale_dist > 1e-6:
         pose_xyz = pose_xyz / scale_dist
 
     return pose_xyz
 
-# BUILD FEATURE
 def build_feature(pose_xyz, velocity, acceleration, feature_type):
     if feature_type == "pose_only":
         feature = pose_xyz.flatten()
@@ -93,11 +80,6 @@ def build_feature(pose_xyz, velocity, acceleration, feature_type):
 
     return feature
 
-# =====================================
-# CREATE SEQUENCES
-# pose / pose + velocity / pose + velocity + acceleration
-# =====================================
-
 def create_sequences(df, config):
     window_size = config["window_size"]
     stride = config["stride"]
@@ -108,10 +90,6 @@ def create_sequences(df, config):
 
     X = []
     y = []
-
-    # =====================================
-    # 1. Lấy đúng 99 cột keypoints xyz
-
     keypoint_cols = []
     for i in range(33):
         keypoint_cols.extend([
@@ -131,14 +109,8 @@ def create_sequences(df, config):
         )
 
     features = df[keypoint_cols].values.astype(np.float32)
-
-    # =====================================
-    # 2. Lấy label và video
-    # =====================================
-
     if "label" not in df.columns:
         raise ValueError("CSV thiếu cột label.")
-
     if "video" not in df.columns:
         raise ValueError("CSV thiếu cột video.")
 
@@ -148,11 +120,6 @@ def create_sequences(df, config):
     print("\nFeature columns:", len(keypoint_cols))
     print("Raw feature shape:", features.shape)
 
-    # =====================================
-    # 3. Xử lý từng frame
-    # Chuẩn hóa, tính velocity, acceleration
-    # =====================================
-
     processed_features = []
 
     prev_pose = None
@@ -160,22 +127,12 @@ def create_sequences(df, config):
     prev_video = None
 
     for frame, video in zip(features, videos):
-
-        # CSV mới đã là 33 keypoints × 3 giá trị x, y, z
         pose_xyz = frame.reshape(33, 3)
-
-        # Chuẩn hóa pose nếu config yêu cầu
         if use_normalization:
             pose_xyz = normalize_pose(
                 pose_xyz,
                 scale_type=scale_type
             )
-
-        # =====================================
-        # Velocity + Acceleration
-        # Reset khi sang video mới
-        # =====================================
-
         if prev_pose is None or video != prev_video:
             velocity = np.zeros_like(pose_xyz)
             acceleration = np.zeros_like(pose_xyz)
@@ -188,17 +145,9 @@ def create_sequences(df, config):
             else:
                 acceleration = velocity - prev_velocity
 
-        # Cập nhật frame trước
         prev_pose = pose_xyz.copy()
         prev_velocity = velocity.copy()
         prev_video = video
-
-        # =====================================
-        # Gộp feature theo config
-        # pose_only                  -> 99
-        # pose_velocity              -> 198
-        # pose_velocity_acceleration -> 297
-        # =====================================
 
         feature = build_feature(
             pose_xyz=pose_xyz,
@@ -216,52 +165,23 @@ def create_sequences(df, config):
 
     print("Processed feature shape:", processed_features.shape)
 
-    # =====================================
-    # 4. Tạo sequence bằng cửa sổ trượt
-    # Không cho window cắt qua 2 video khác nhau
-    # =====================================
-
     for i in range(0, len(df) - window_size + 1, stride):
-
-        # Nếu frame đầu và frame cuối của window thuộc 2 video khác nhau
-        # thì bỏ qua window này
-        if videos[i] != videos[i + window_size - 1]:
+        window_videos = videos[i:i + window_size]
+        window_labels = labels[i:i + window_size]
+        if len(np.unique(window_videos)) > 1:
             continue
-
+        if len(np.unique(window_labels)) > 1:
+            continue
         sequence = processed_features[i:i + window_size]
         X.append(sequence)
-
-        # =====================================
-        # Gán nhãn cho sequence
-        # =====================================
-
-        if label_strategy == "center":
-            label = labels[i + window_size // 2]
-
-        elif label_strategy == "majority":
-            window_labels = labels[i:i + window_size]
-            label = np.bincount(window_labels).argmax()
-
-        else:
-            raise ValueError(
-                f"label_strategy không hợp lệ: {label_strategy}. "
-                f"Chỉ hỗ trợ 'center' hoặc 'majority'."
-            )
-
+        label = window_labels[0]
         y.append(label)
-
     X = np.array(X, dtype=np.float32)
     y = np.array(y, dtype=np.int32)
-
     print("Created sequences:", X.shape)
     print("Created labels   :", y.shape)
 
     return X, y
-
-
-# =====================================
-# BUILD MODEL
-# =====================================
 
 def build_model(config):
     window_size = config["window_size"]
@@ -301,10 +221,6 @@ def build_model(config):
     return model
 
 
-# =====================================
-# SAVE CLASSIFICATION REPORT
-# =====================================
-
 def save_classification_report(y_test, y_pred, class_names, output_path):
     report_text = classification_report(
         y_test,
@@ -318,10 +234,6 @@ def save_classification_report(y_test, y_pred, class_names, output_path):
     print("\nClassification report saved to:")
     print(output_path)
 
-
-# =====================================
-# PLOT CONFUSION MATRIX
-# =====================================
 
 def plot_confusion_matrix(y_test, y_pred, class_names, config):
     cm = confusion_matrix(y_test, y_pred)
@@ -371,11 +283,6 @@ def plot_confusion_matrix(y_test, y_pred, class_names, config):
     else:
         plt.close()
 
-
-# =====================================
-# MAIN
-# =====================================
-
 def main():
     parser = argparse.ArgumentParser()
 
@@ -402,10 +309,6 @@ def main():
     print("Scale type        :", config["scale_type"])
     print("Output dir        :", config["output_dir"])
 
-    # =====================================
-    # CHECK INPUT DIM
-    # =====================================
-
     expected_dim = get_expected_input_dim(config["feature_type"])
 
     if config["input_dim"] != expected_dim:
@@ -414,10 +317,6 @@ def main():
             f"feature_type={config['feature_type']} cần {expected_dim}, "
             f"nhưng config đang là {config['input_dim']}."
         )
-
-    # =====================================
-    # LOAD DATASET
-    # =====================================
 
     train_dataset = pd.read_csv(
         config["train_csv"],
@@ -432,10 +331,6 @@ def main():
     print("\n===== DATASET =====")
     print("Train dataset shape:", train_dataset.shape)
     print("Test dataset shape :", test_dataset.shape)
-
-    # =====================================
-    # CREATE SEQUENCES
-    # =====================================
 
     X_train, y_train = create_sequences(
         train_dataset,
@@ -465,10 +360,6 @@ def main():
             f"nhưng config yêu cầu {config['input_dim']}."
         )
 
-    # =====================================
-    # TRAIN / VALIDATION SPLIT
-    # =====================================
-
     X_train_final, X_val, y_train_final, y_val = train_test_split(
         X_train,
         y_train,
@@ -481,10 +372,6 @@ def main():
     print("X_train_final:", X_train_final.shape)
     print("X_val        :", X_val.shape)
     print("X_test       :", X_test.shape)
-
-    # =====================================
-    # CLASS WEIGHT
-    # =====================================
 
     class_weights = None
 
@@ -505,18 +392,10 @@ def main():
         print("\n===== CLASS WEIGHTS =====")
         print(class_weights)
 
-    # =====================================
-    # MODEL
-    # =====================================
-
     model = build_model(config)
 
     print("\n===== MODEL SUMMARY =====")
     model.summary()
-
-    # =====================================
-    # CALLBACKS
-    # =====================================
 
     callbacks = [
         tf.keras.callbacks.EarlyStopping(
@@ -532,10 +411,6 @@ def main():
             min_lr=config["min_lr"]
         )
     ]
-
-    # =====================================
-    # TRAIN
-    # =====================================
 
     history = model.fit(
         X_train_final,
@@ -558,9 +433,6 @@ def main():
             history=history,
             config=config
         )
-    # =====================================
-    # EVALUATE ON TEST SET
-    # =====================================
 
     y_pred_prob = model.predict(X_test)
     y_pred = np.argmax(y_pred_prob, axis=1)
@@ -573,10 +445,6 @@ def main():
             target_names=config["class_names"]
         )
     )
-
-    # =====================================
-    # SAVE REPORT
-    # =====================================
 
     if config["save_report"]:
         report_path = os.path.join(
@@ -591,10 +459,6 @@ def main():
             output_path=report_path
         )
 
-    # =====================================
-    # SAVE MODEL
-    # =====================================
-
     if config["save_model"]:
         model_path = os.path.join(
             config["output_dir"],
@@ -606,9 +470,6 @@ def main():
         print("\n===== MODEL SAVED =====")
         print("Saved to:", model_path)
 
-    # =====================================
-    # CONFUSION MATRIX
-    # =====================================
 
     plot_confusion_matrix(
         y_test=y_test,
@@ -616,10 +477,6 @@ def main():
         class_names=config["class_names"],
         config=config
     )
-
-# =====================================
-# SAVE TRAINING HISTORY
-# =====================================
 
 def save_training_history(history, config):
     history_df = pd.DataFrame(history.history)
@@ -634,16 +491,8 @@ def save_training_history(history, config):
     print("\nTraining history saved to:")
     print(output_path)
 
-# =====================================
-# VẼ BIỂU ĐỒ QUÁ TRÌNH HUẤN LUYỆN
-# =====================================
-
 def plot_training_curves(history, config):
     history_dict = history.history
-
-    # =====================================
-    # 1. Biểu đồ độ chính xác
-    # =====================================
 
     plt.figure(figsize=(8, 6))
     plt.plot(
@@ -678,10 +527,6 @@ def plot_training_curves(history, config):
     else:
         plt.close()
 
-    # =====================================
-    # 2. Biểu đồ hàm mất mát
-    # =====================================
-
     plt.figure(figsize=(8, 6))
     plt.plot(
         history_dict["loss"],
@@ -714,7 +559,6 @@ def plot_training_curves(history, config):
         plt.show()
     else:
         plt.close()
-
 
 if __name__ == "__main__":
     main()

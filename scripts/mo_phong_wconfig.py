@@ -360,6 +360,14 @@ def main():
     frame_predictions = []
     fall_state = FallAlertState(config)
     last_beep_time = 0.0
+
+    if config.get('show_window', True):
+        cv2.namedWindow('HAR Realtime', cv2.WINDOW_NORMAL)
+        cv2.setWindowProperty(
+            'HAR Realtime',
+            cv2.WND_PROP_FULLSCREEN,
+            cv2.WINDOW_FULLSCREEN
+        )
     print('\nPress Q to quit')
     try:
         while True:
@@ -412,8 +420,21 @@ def main():
                 cv2.putText(frame, 'No pose detected', (30, 50), cv2.FONT_HERSHEY_SIMPLEX, 1, (0, 0, 255), 2)
             if video_writer is not None:
                 video_writer.write(frame)
+            # if config.get('show_window', True):
+            #     cv2.imshow('HAR Realtime', frame)
+            #     if cv2.waitKey(1) & 255 == ord('q'):
+            #         break
             if config.get('show_window', True):
-                cv2.imshow('HAR Realtime', frame)
+                display_frame = frame
+
+                if config.get("resize_display", False):
+                    display_frame = cv2.resize(
+                        frame,
+                        (config["display_width"], config["display_height"])
+                    )
+
+                cv2.imshow('HAR Realtime', display_frame)
+
                 if cv2.waitKey(1) & 255 == ord('q'):
                     break
             frame_idx += 1

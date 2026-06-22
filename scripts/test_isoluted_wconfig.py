@@ -11,19 +11,9 @@ import matplotlib.pyplot as plt
 
 from sklearn.metrics import classification_report, confusion_matrix
 
-
-# =====================================
-# LOAD CONFIG
-# =====================================
-
 def load_config(config_path):
     config_module = importlib.import_module(config_path)
     return config_module.CONFIG
-
-
-# =====================================
-# EXPECTED INPUT DIM
-# =====================================
 
 def get_expected_input_dim(feature_type):
     if feature_type == "pose_only":
@@ -40,20 +30,14 @@ def get_expected_input_dim(feature_type):
 
     raise ValueError(f"feature_type không hợp lệ: {feature_type}")
 
-
-# =====================================
-# NORMALIZE POSE
-# =====================================
-
 def normalize_pose(pose_xyz, scale_type="shoulder"):
-    # 1. Center pose theo trung điểm hai hông
     left_hip = pose_xyz[23]
     right_hip = pose_xyz[24]
     hip_center = (left_hip + right_hip) / 2.0
 
     pose_xyz = pose_xyz - hip_center
 
-    # 2. Scale
+
     if scale_type == "shoulder":
         left_point = pose_xyz[11]
         right_point = pose_xyz[12]
@@ -71,11 +55,6 @@ def normalize_pose(pose_xyz, scale_type="shoulder"):
         pose_xyz = pose_xyz / scale_dist
 
     return pose_xyz
-
-
-# =====================================
-# BUILD FEATURE
-# =====================================
 
 def build_feature(pose_xyz, velocity, acceleration, feature_type):
     if feature_type == "pose_only":
@@ -105,12 +84,6 @@ def build_feature(pose_xyz, velocity, acceleration, feature_type):
 
     return feature.astype(np.float32)
 
-
-# =====================================
-# CREATE SEQUENCES
-# CSV mới: x0,y0,z0,...,x32,y32,z32,label,video,class,frame
-# =====================================
-
 def create_sequences(df, config):
     window_size = config["window_size"]
     stride = config["stride"]
@@ -124,10 +97,6 @@ def create_sequences(df, config):
     y = []
     sequence_videos = []
     sequence_frames = []
-
-    # =====================================
-    # 1. Lấy đúng 99 cột xyz
-    # =====================================
 
     keypoint_cols = []
 
@@ -164,10 +133,6 @@ def create_sequences(df, config):
         frames = np.arange(len(df), dtype=np.int32)
 
     print("\nRaw feature shape:", features.shape)
-
-    # =====================================
-    # 2. Xử lý từng frame
-    # =====================================
 
     processed_features = []
 
@@ -217,11 +182,6 @@ def create_sequences(df, config):
 
     print("Processed feature shape:", processed_features.shape)
 
-    # =====================================
-    # 3. Tạo sequence
-    # Không cho window cắt qua 2 video khác nhau
-    # =====================================
-
     for i in range(0, len(df) - window_size + 1, stride):
         if videos[i] != videos[i + window_size - 1]:
             continue
@@ -263,10 +223,6 @@ def create_sequences(df, config):
     return X, y, sequence_videos, sequence_frames
 
 
-# =====================================
-# SAVE CLASSIFICATION REPORT
-# =====================================
-
 def save_classification_report(y_true, y_pred, class_names, output_path):
     report_text = classification_report(
         y_true,
@@ -282,11 +238,6 @@ def save_classification_report(y_true, y_pred, class_names, output_path):
 
     print("\nĐã lưu classification report tại:")
     print(output_path)
-
-
-# =====================================
-# PLOT CONFUSION MATRIX
-# =====================================
 
 def plot_confusion_matrix(y_true, y_pred, class_names, config):
     cm = confusion_matrix(
@@ -324,7 +275,6 @@ def plot_confusion_matrix(y_true, y_pred, class_names, config):
         for j in range(cm_percent.shape[1]):
             value = cm_percent[i, j]
 
-            # Ô xanh đậm thì chữ trắng, ô nhạt thì chữ đen
             text_color = "white" if value >= 0.5 else "black"
 
             plt.text(
@@ -357,11 +307,6 @@ def plot_confusion_matrix(y_true, y_pred, class_names, config):
         plt.show()
     else:
         plt.close()
-
-
-# =====================================
-# MAIN
-# =====================================
 
 def main():
     parser = argparse.ArgumentParser()
@@ -399,20 +344,12 @@ def main():
             f"nhưng config đang là {config['input_dim']}."
         )
 
-    # =====================================
-    # LOAD DATASET
-    # =====================================
-
     test_dataset = pd.read_csv(
         config["test_csv"],
         low_memory=False
     )
 
     print("\nTest dataset shape:", test_dataset.shape)
-
-    # =====================================
-    # LOAD MODEL
-    # =====================================
 
     print("\nĐang load model...")
     model = tf.keras.models.load_model(config["model_path"])
@@ -436,10 +373,6 @@ def main():
             f"nhưng config đang là {config['input_dim']}."
         )
 
-    # =====================================
-    # CREATE TEST DATA
-    # =====================================
-
     X_test, y_test, sequence_videos, sequence_frames = create_sequences(
         test_dataset,
         config
@@ -460,10 +393,6 @@ def main():
             f"nhưng config yêu cầu {config['input_dim']}."
         )
 
-    # =====================================
-    # EVALUATE
-    # =====================================
-
     y_pred_prob = model.predict(X_test)
     y_pred = np.argmax(y_pred_prob, axis=1)
     y_confidence = np.max(y_pred_prob, axis=1)
@@ -480,10 +409,6 @@ def main():
         )
     )
 
-    # =====================================
-    # SAVE REPORT
-    # =====================================
-
     if config["save_report"]:
         report_path = os.path.join(
             config["output_dir"],
@@ -496,11 +421,6 @@ def main():
             class_names=config["class_names"],
             output_path=report_path
         )
-
-    # =====================================
-    # SAVE PREDICTIONS
-    # =====================================
-
     if config["save_predictions"]:
         pred_df = pd.DataFrame({
             "video": sequence_videos,
@@ -527,10 +447,6 @@ def main():
 
         print("\nĐã lưu prediction tại:")
         print(pred_path)
-
-    # =====================================
-    # CONFUSION MATRIX
-    # =====================================
 
     plot_confusion_matrix(
         y_true=y_test,

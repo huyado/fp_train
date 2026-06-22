@@ -5,15 +5,15 @@ CONFIG = {
     # INPUT
     # =====================================
 
-    "test_csv": r"D:/University/10 semester/Final project/Code/feature_extraction/data/processed/test_isolated_no_cont_full_22_8.csv",
+    "test_csv": r"D:/University/10th semester/Final project/Code/feature_extraction/data/processed/test_isolated_no_cont_full_22_8.csv",
 
-    "model_path": r"D:/University/10 semester/Final project/Code/train/models/model_22_8/model.keras",
+    "model_path": r"D:/University/10th semester/Final project/Code/train/models/model_22_8/model.keras",
 
     # =====================================
     # OUTPUT
     # =====================================
 
-    "output_dir": r"D:/University/10 semester/Final project/Code/train/results/isolated_evaluation/models_22_8_01",
+    "output_dir": r"D:/University/10th semester/Final project/Code/train/results/isolated_evaluation/models_22_8_01",
 
     "classification_report_name": "isolated_classification_report.txt",
     "confusion_matrix_name": "isolated_confusion_matrix.png",

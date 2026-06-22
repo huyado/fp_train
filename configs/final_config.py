@@ -23,6 +23,6 @@ CONFIG.update({
     "batch_size": 32,
     "learning_rate": 0.001,
 
-    "output_dir": r"D:/University/10 semester/Final project/Code/train/experiments/domain_split/model_DVFHAR_HUYHAR",
+    "output_dir": r"D:/University/10th semester/Final project/Code/train/experiments/domain_split/model_DVFHAR_HUYHAR",
     "model_name": "model.keras"
 })

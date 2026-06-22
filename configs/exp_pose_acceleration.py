@@ -14,6 +14,6 @@ CONFIG.update({
     "feature_type": "pose_acceleration",
     "input_dim": 198,
 
-    "output_dir": r"D:/University/10 semester/Final project/Code/train/experiments/feature_combination/pose_acceleration",
+    "output_dir": r"D:/University/10th semester/Final project/Code/train/experiments/feature_combination/pose_acceleration",
     "model_name": "model.keras"
 })

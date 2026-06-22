@@ -1,4 +1,3 @@
-# evaluation/scripts/evaluate_continuous.py
 
 import os
 import argparse
@@ -13,48 +12,29 @@ import matplotlib.pyplot as plt
 from sklearn.metrics import classification_report, confusion_matrix
 
 
-# =====================================
-# LOAD CONFIG
-# =====================================
-
 def load_config(config_path):
     config_module = importlib.import_module(config_path)
     return config_module.CONFIG
 
 
-# =====================================
-# FEATURE DIM
-# =====================================
-
 def get_expected_input_dim(feature_type):
     if feature_type == "pose_only":
         return 99
-
     if feature_type == "pose_velocity":
         return 198
-
     if feature_type == "pose_velocity_acceleration":
         return 297
-
     if feature_type == "pose_acceleration":
         return 198
-
     raise ValueError(f"feature_type không hợp lệ: {feature_type}")
 
-
-# =====================================
-# NORMALIZE POSE
-# =====================================
-
 def normalize_pose(pose_xyz, scale_type="shoulder"):
-    # 1. Center pose theo trung điểm hai hông
     left_hip = pose_xyz[23]
     right_hip = pose_xyz[24]
     hip_center = (left_hip + right_hip) / 2.0
 
     pose_xyz = pose_xyz - hip_center
 
-    # 2. Scale theo vai hoặc hông
     if scale_type == "shoulder":
         left_point = pose_xyz[11]
         right_point = pose_xyz[12]
@@ -70,11 +50,6 @@ def normalize_pose(pose_xyz, scale_type="shoulder"):
         pose_xyz = pose_xyz / scale_dist
 
     return pose_xyz
-
-
-# =====================================
-# BUILD FEATURE
-# =====================================
 
 def build_feature(pose_xyz, velocity, acceleration, feature_type):
     if feature_type == "pose_only":
@@ -100,12 +75,6 @@ def build_feature(pose_xyz, velocity, acceleration, feature_type):
         ])
 
     raise ValueError(f"feature_type không hợp lệ: {feature_type}")
-
-
-# =====================================
-# PROCESS FEATURES
-# CSV mới: x0,y0,z0,...,x32,y32,z32,label,video,class,frame
-# =====================================
 
 def process_features(df, config):
     num_keypoints = config["num_keypoints"]
@@ -142,7 +111,6 @@ def process_features(df, config):
     prev_video = None
 
     for frame, video in zip(features, videos):
-        # 33 keypoints × 3 giá trị x, y, z
         pose_xyz = frame.reshape(num_keypoints, 3)
 
         if use_normalization:
@@ -174,15 +142,8 @@ def process_features(df, config):
         )
 
         processed_features.append(feature.astype(np.float32))
-
     processed_features = np.array(processed_features, dtype=np.float32)
-
     return processed_features
-
-
-# =====================================
-# CREATE CONTINUOUS WINDOWS
-# =====================================
 
 def create_continuous_windows(df, config):
     window_size = config["window_size"]
@@ -200,7 +161,6 @@ def create_continuous_windows(df, config):
     frames = df["frame"].values.astype(np.int32)
 
     for i in range(len(df) - window_size + 1):
-        # Không cho window vượt qua hai video khác nhau
         if videos[i] != videos[i + window_size - 1]:
             continue
 
@@ -228,11 +188,6 @@ def create_continuous_windows(df, config):
         np.array(frame_ids, dtype=np.int32)
     )
 
-
-# =====================================
-# MAJORITY VOTE SMOOTHING
-# =====================================
-
 def majority_vote_smoothing(y_pred, video_ids, window=15):
     y_smooth = y_pred.copy()
     half = window // 2
@@ -255,11 +210,6 @@ def majority_vote_smoothing(y_pred, video_ids, window=15):
         y_smooth[idxs] = smooth_video
 
     return y_smooth
-
-
-# =====================================
-# FRAMES TO SEGMENTS
-# =====================================
 
 def frames_to_segments(frame_df, label_col, ignore_label=None):
     segments = []
@@ -317,11 +267,6 @@ def frames_to_segments(frame_df, label_col, ignore_label=None):
 
     return pd.DataFrame(segments)
 
-
-# =====================================
-# REMOVE SHORT SEGMENTS
-# =====================================
-
 def remove_short_segments(segments_df, min_len=15):
     cleaned_all = []
 
@@ -345,7 +290,6 @@ def remove_short_segments(segments_df, min_len=15):
                 if length < min_len and len(segs) > 1:
                     changed = True
 
-                    # Có cả segment trước và sau
                     if i > 0 and i < len(segs) - 1:
                         prev_seg = new_segs[-1]
                         next_seg = segs[i + 1]
@@ -360,13 +304,11 @@ def remove_short_segments(segments_df, min_len=15):
                             next_seg["start"] = seg["start"]
                             i += 1
 
-                    # Segment ngắn ở đầu video
                     elif i == 0:
                         next_seg = segs[i + 1]
                         next_seg["start"] = seg["start"]
                         i += 1
 
-                    # Segment ngắn ở cuối video
                     else:
                         prev_seg = new_segs[-1]
                         prev_seg["stop"] = seg["stop"]
@@ -377,15 +319,8 @@ def remove_short_segments(segments_df, min_len=15):
                     i += 1
 
             segs = new_segs
-
         cleaned_all.extend(segs)
-
     return pd.DataFrame(cleaned_all)
-
-
-# =====================================
-# MERGE ADJACENT SAME LABEL
-# =====================================
 
 def merge_adjacent_same_label(segments_df):
     merged_all = []
@@ -422,11 +357,6 @@ def merge_adjacent_same_label(segments_df):
 
     return pd.DataFrame(merged_all)
 
-
-# =====================================
-# PLOT CONFUSION MATRIX
-# =====================================
-
 def plot_confusion_matrix(y_true, y_pred, class_names, output_path=None, show=True):
     cm = confusion_matrix(
         y_true,
@@ -451,8 +381,6 @@ def plot_confusion_matrix(y_true, y_pred, class_names, output_path=None, show=Tr
     for i in range(cm_percent.shape[0]):
         for j in range(cm_percent.shape[1]):
             value = cm_percent[i, j]
-
-            # Ô xanh đậm thì chữ trắng, ô nhạt thì chữ đen
             text_color = "white" if value >= 0.5 else "black"
 
             plt.text(
@@ -479,11 +407,6 @@ def plot_confusion_matrix(y_true, y_pred, class_names, output_path=None, show=Tr
     else:
         plt.close()
 
-
-# =====================================
-# MAIN
-# =====================================
-
 def main():
     parser = argparse.ArgumentParser()
 
@@ -506,7 +429,7 @@ def main():
     for folder in [frame_dir, segment_dir, report_dir, cm_dir]:
         os.makedirs(folder, exist_ok=True)
 
-    print("\n===== CONTINUOUS EVALUATION CONFIG =====")
+    print("\nCONTINUOUS EVALUATION CONFIG")
     print("CSV path          :", config["csv_path"])
     print("Model path        :", config["model_path"])
     print("Output dir        :", output_dir)
@@ -525,10 +448,6 @@ def main():
             f"feature_type={config['feature_type']} cần {expected_dim}, "
             f"nhưng config đang là {config['input_dim']}."
         )
-
-    # =====================================
-    # LOAD
-    # =====================================
 
     df = pd.read_csv(config["csv_path"], low_memory=False)
     model = tf.keras.models.load_model(config["model_path"])
@@ -559,16 +478,12 @@ def main():
             f"nhưng config input_dim={config['input_dim']}."
         )
 
-    # =====================================
-    # CREATE WINDOWS
-    # =====================================
-
     X_cont, y_true, video_ids, frame_ids = create_continuous_windows(
         df=df,
         config=config
     )
 
-    print("\n===== CONTINUOUS WINDOWS =====")
+    print("\nCONTINUOUS WINDOWS")
     print("X_cont:", X_cont.shape)
     print("X_cont dtype:", X_cont.dtype)
     print("y_true:", y_true.shape)
@@ -584,10 +499,6 @@ def main():
             f"nhưng config input_dim={config['input_dim']}."
         )
 
-    # =====================================
-    # PREDICT
-    # =====================================
-
     y_prob = model.predict(X_cont)
     y_pred_raw = np.argmax(y_prob, axis=1).astype(np.int32)
 
@@ -599,10 +510,6 @@ def main():
         ).astype(np.int32)
     else:
         y_pred = y_pred_raw
-
-    # =====================================
-    # FRAME PREDICTION DATAFRAME
-    # =====================================
 
     pred_frame_df = pd.DataFrame({
         "video": video_ids,
@@ -619,10 +526,6 @@ def main():
         )
         pred_frame_df.to_csv(frame_output, index=False)
         print("\nFrame predictions saved to:", frame_output)
-
-    # =====================================
-    # EVALUATE ONLY LABELED FRAMES
-    # =====================================
 
     ignore_label = config["ignore_label"]
     valid_mask = y_true != ignore_label
@@ -642,7 +545,7 @@ def main():
         zero_division=0
     )
 
-    print("\n===== CONTINUOUS FRAME-LEVEL REPORT =====")
+    print("\nCONTINUOUS FRAME-LEVEL REPORT")
     print(report_text)
 
     if config["save_report"]:
@@ -653,10 +556,6 @@ def main():
         with open(report_output, "w", encoding="utf-8") as f:
             f.write(report_text)
         print("Classification report saved to:", report_output)
-
-    # =====================================
-    # CONFUSION MATRIX
-    # =====================================
 
     cm_output = None
 
@@ -673,10 +572,6 @@ def main():
         output_path=cm_output,
         show=config["show_confusion_matrix"]
     )
-
-    # =====================================
-    # MAKE SEGMENTS
-    # =====================================
 
     gt_segments = frames_to_segments(
         pred_frame_df.rename(columns={"gt_label": "label"}),
@@ -724,7 +619,6 @@ def main():
 
     print("\nPred segments:")
     print(pred_segments.head())
-
 
 if __name__ == "__main__":
     main()

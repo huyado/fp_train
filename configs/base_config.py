@@ -11,8 +11,8 @@ BASE_CONFIG = {
     #"train_csv": r"D:/University/10 semester/Final project/Code/train/data/domain_split/huy_har/HUYHAR_train.csv",
     #"test_csv": r"D:/University/10 semester/Final project/Code/train/data/domain_split/huy_har/HUYHAR_test.csv",
 
-    "train_csv": r"D:/University/10 semester/Final project/Code/train/data/domain_split/huy_har/DVFHAR_dataset_isoluted_full.csv",
-    "test_csv": r"D:/University/10 semester/Final project/Code/train/data/domain_split/huy_har/HUYHAR_full.csv",
+    "train_csv": r"D:/University/10th semester/Final project/Code/train/data/domain_split/huy_har/DVFHAR_dataset_isoluted_full.csv",
+    "test_csv": r"D:/University/10th semester/Final project/Code/train/data/domain_split/huy_har/HUYHAR_full.csv",
 
     # =====================================
     # OUTPUT

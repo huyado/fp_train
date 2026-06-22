@@ -1,9 +1,9 @@
 CONFIG = {
-    "csv_path": r"D:/University/10 semester/Final project/Code/train/data/csv_dataset/continuous_test.csv",
+    "csv_path": r"D:/University/10th semester/Final project/Code/train/data/csv_dataset/continuous_test.csv",
 
-    "model_path": r"D:/University/10 semester/Final project/Code/train/models/model_22_8/model.keras",
+    "model_path": r"D:/University/10th semester/Final project/Code/train/models/model_22_8/model.keras",
 
-    "output_dir": r"D:/University/10 semester/Final project/Code/train/results/continuous_evalution/model_22_8",
+    "output_dir": r"D:/University/10th semester/Final project/Code/train/results/continuous_evalution/model_22_8",
 
     # =====================================
     # DATASET
